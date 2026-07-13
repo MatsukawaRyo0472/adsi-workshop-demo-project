@@ -35,6 +35,8 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class AttendanceServiceImpl implements AttendanceService {
 
+    private static final int MEMO_MAX_LENGTH = 200;
+
     private final AttendanceRecordRepository attendanceRepository;
     private final EmployeeRepository employeeRepository;
     private final Clock clock;
@@ -219,6 +221,37 @@ public class AttendanceServiceImpl implements AttendanceService {
             date = date.plusDays(1);
         }
         return count;
+    }
+
+    @Override
+    @Transactional
+    public AttendanceRecordResponse saveClockInMemo(UUID recordId, UUID employeeId, String memo) {
+        var record = findAndValidateForMemo(recordId, employeeId, memo);
+        record.setClockInMemo(memo);
+        return AttendanceRecordResponse.from(attendanceRepository.save(record));
+    }
+
+    @Override
+    @Transactional
+    public AttendanceRecordResponse saveClockOutMemo(UUID recordId, UUID employeeId, String memo) {
+        var record = findAndValidateForMemo(recordId, employeeId, memo);
+        record.setClockOutMemo(memo);
+        return AttendanceRecordResponse.from(attendanceRepository.save(record));
+    }
+
+    private AttendanceRecord findAndValidateForMemo(UUID recordId, UUID employeeId, String memo) {
+        if (memo != null && memo.length() > MEMO_MAX_LENGTH) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Memo must be 200 characters or less");
+        }
+        var record = attendanceRepository.findById(recordId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Record not found"));
+        if (!record.getEmployee().getId().equals(employeeId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Cannot modify another employee's record");
+        }
+        if (!record.getWorkDate().equals(LocalDate.now(clock))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Can only edit memo on the same day");
+        }
+        return record;
     }
 
     private Employee findEmployeeOrThrow(UUID employeeId) {

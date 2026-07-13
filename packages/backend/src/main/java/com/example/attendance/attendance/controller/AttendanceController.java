@@ -7,13 +7,18 @@ import com.example.attendance.attendance.dto.TodayStatusResponse;
 import com.example.attendance.attendance.service.AttendanceService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -61,5 +66,24 @@ public class AttendanceController {
             @RequestParam String month,
             @RequestParam(required = false) UUID departmentId) {
         return attendanceService.getAllAttendance(month, departmentId);
+    }
+
+    private static final int MEMO_MAX_LENGTH = 200;
+
+    @PutMapping("/{id}/memo")
+    public AttendanceRecordResponse saveMemo(
+            @PathVariable UUID id,
+            @RequestParam UUID employeeId,
+            @RequestParam String type,
+            @RequestBody Map<String, String> body) {
+        var memo = body.get("memo");
+        if (memo != null && memo.length() > MEMO_MAX_LENGTH) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Memo must be 200 characters or less");
+        }
+        return switch (type) {
+            case "clock-in" -> attendanceService.saveClockInMemo(id, employeeId, memo);
+            case "clock-out" -> attendanceService.saveClockOutMemo(id, employeeId, memo);
+            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "type must be 'clock-in' or 'clock-out'");
+        };
     }
 }

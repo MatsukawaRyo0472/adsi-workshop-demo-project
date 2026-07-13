@@ -6,6 +6,8 @@ export interface AttendanceRecordResponse {
   clockIn: string;
   clockOut: string | null;
   corrected: boolean;
+  clockInMemo: string | null;
+  clockOutMemo: string | null;
 }
 
 export interface TodayStatusResponse {
@@ -87,4 +89,16 @@ export function fetchAllAttendance(
     params.set("departmentId", departmentId);
   }
   return apiClient.get<TeamMemberSummaryResponse[]>(`/api/attendance/all?${params.toString()}`);
+}
+
+export function saveMemo(
+  recordId: string,
+  employeeId: string,
+  type: "clock-in" | "clock-out",
+  memo: string,
+): Promise<AttendanceRecordResponse> {
+  return apiClient.put<AttendanceRecordResponse>(
+    `/api/attendance/${recordId}/memo?employeeId=${employeeId}&type=${type}`,
+    { memo },
+  );
 }
