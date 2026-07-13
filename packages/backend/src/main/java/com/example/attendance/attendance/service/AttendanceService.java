@@ -21,4 +21,8 @@ public interface AttendanceService {
     List<TeamMemberSummaryResponse> getTeamAttendance(UUID managerId, String month);
 
     List<TeamMemberSummaryResponse> getAllAttendance(String month, UUID departmentId);
+
+    AttendanceRecordResponse saveClockInMemo(UUID recordId, UUID employeeId, String memo);
+
+    AttendanceRecordResponse saveClockOutMemo(UUID recordId, UUID employeeId, String memo);
 }
