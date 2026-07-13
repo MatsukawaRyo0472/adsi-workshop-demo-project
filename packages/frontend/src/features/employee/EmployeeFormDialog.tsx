@@ -145,8 +145,9 @@ export function EmployeeFormDialog({
         <div className="space-y-2">
           <Label>部署</Label>
           <Select
-            value={form.departmentId || null}
+            value={form.departmentId || undefined}
             onValueChange={(value) => setForm({ ...form, departmentId: value ?? "" })}
+            items={departments.map((d) => ({ value: d.id, label: d.name }))}
           >
             <SelectTrigger>
               <SelectValue placeholder="部署を選択" />
@@ -164,13 +165,17 @@ export function EmployeeFormDialog({
         <div className="space-y-2">
           <Label>ロール</Label>
           <Select
-            value={form.role}
+            value={form.role || undefined}
             onValueChange={(value) =>
               setForm({
                 ...form,
-                role: (value as "ADMIN" | "EMPLOYEE") ?? "EMPLOYEE",
+                role: value as "ADMIN" | "EMPLOYEE",
               })
             }
+            items={[
+              { value: "EMPLOYEE", label: "一般" },
+              { value: "ADMIN", label: "管理者" },
+            ]}
           >
             <SelectTrigger>
               <SelectValue placeholder="ロールを選択" />
